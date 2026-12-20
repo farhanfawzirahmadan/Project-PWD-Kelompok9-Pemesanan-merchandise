@@ -1,9 +1,13 @@
 <?php
-
+// login.php - Form login multi-role
 session_start();
 
 if (isset($_SESSION["user_id"])) {
-    header("Location: index.php");
+    if ($_SESSION["role"] === "admin") {
+        header("Location: data_merchandise.php");
+    } else {
+        header("Location: transaksi_form.php");
+    }
     exit;
 }
 
@@ -18,31 +22,32 @@ $status = isset($_GET["status"]) ? $_GET["status"] : "";
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - Pemesanan Merchandise</title>
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/style.css">
 </head>
 <body class="login-page">
-    <div class="login-box">
-        <h1>MerchStore</h1>
-        <p class="subtitle">Sistem Pemesanan Merchandise</p>
+    <div class="login-card">
+        <h1>Pemesanan Merchandise</h1>
+        <p class="subtitle">Silakan login untuk melanjutkan</p>
 
         <?php if ($error !== "") { ?>
-            <div class="alert gagal"><?php echo htmlspecialchars($error); ?></div>
+            <p class="alert gagal"><?php echo htmlspecialchars($error); ?></p>
         <?php } elseif ($status === "logout") { ?>
-            <div class="alert sukses">Anda berhasil logout dari sistem.</div>
+            <p class="alert sukses">Anda berhasil logout.</p>
         <?php } elseif ($status === "harus_login") { ?>
-            <div class="alert gagal">Silakan login terlebih dahulu untuk mengakses halaman.</div>
+            <p class="alert gagal">Silakan login terlebih dahulu.</p>
         <?php } ?>
 
-        <form action="proses_login.php" method="post" id="formLogin">
-            <label for="username">Username</label>
-            <input type="text" id="username" name="username" maxlength="50" autofocus><br><br>
-
-            <label for="password">Password</label>
-            <input type="password" id="password" name="password" maxlength="100"><br><br>
-
+        <form action="proses_login.php" method="post" onsubmit="return validasiLogin();">
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" maxlength="50" autofocus>
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" maxlength="100">
+            </div>
             <button type="submit" name="login" class="btn btn-primary btn-block">Login</button>
         </form>
-    </div>
-    <script src="assets/js/validasi.js"></script>
+    <script src="assets/script.js"></script>
 </body>
 </html>
