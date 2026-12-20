@@ -1,183 +1,57 @@
--- phpMyAdmin SQL Dump
--- version 5.2.0
--- https://www.phpmyadmin.net/
---
--- Host: localhost:3306
--- Generation Time: Dec 14, 2026 at 07:44 AM
--- Server version: 8.0.30
--- PHP Version: 8.2.34
+-- Database: db_merchandise
+-- Project Kelompok Pemrograman Web Dasar (Multi-Role Pemesanan Merchandise)
 
-SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
-START TRANSACTION;
-SET time_zone = "+00:00";
+CREATE DATABASE IF NOT EXISTS db_merchandise
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_general_ci;
 
+USE db_merchandise;
 
-/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
-/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
-/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!40101 SET NAMES utf8mb4 */;
+CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    nama_lengkap VARCHAR(100) NOT NULL,
+    role VARCHAR(30) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 
---
--- Database: `db_merchandise`
---
+CREATE TABLE IF NOT EXISTS merchandise (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    kode_item VARCHAR(20) NOT NULL UNIQUE,
+    nama_item VARCHAR(100) NOT NULL,
+    harga INT NOT NULL,
+    stok INT NOT NULL,
+    deskripsi TEXT NOT NULL
+);
 
--- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS transaksi (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    tanggal TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    user_id INT NOT NULL,
+    total INT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT
+);
 
---
--- Table structure for table `detail_transaksi`
---
+CREATE TABLE IF NOT EXISTS detail_transaksi (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    transaksi_id INT NOT NULL,
+    merchandise_id INT NOT NULL,
+    jumlah INT NOT NULL,
+    subtotal INT NOT NULL,
+    FOREIGN KEY (transaksi_id) REFERENCES transaksi(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+    FOREIGN KEY (merchandise_id) REFERENCES merchandise(id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT
+);
 
-CREATE TABLE `detail_transaksi` (
-  `id` int NOT NULL,
-  `transaksi_id` int NOT NULL,
-  `merchandise_id` int NOT NULL,
-  `harga_satuan` int NOT NULL,
-  `jumlah` int NOT NULL,
-  `subtotal` int NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
-
---
--- Table structure for table `merchandise`
---
-
-CREATE TABLE `merchandise` (
-  `id` int NOT NULL,
-  `kode_merch` varchar(20) COLLATE utf8mb4_general_ci NOT NULL,
-  `nama_merch` varchar(100) COLLATE utf8mb4_general_ci NOT NULL,
-  `kategori` varchar(50) COLLATE utf8mb4_general_ci NOT NULL,
-  `harga` int NOT NULL,
-  `stok` int NOT NULL DEFAULT '0',
-  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Dumping data for table `merchandise`
---
-
-INSERT INTO `merchandise` (`id`, `kode_merch`, `nama_merch`, `kategori`, `harga`, `stok`, `created_at`) VALUES
-(1, 'CV-001', 'Baju Kaos Cilacap Vibes (L)', 'Pakaian', 85000, 30, '2026-12-14 07:09:59'),
-(2, 'CV-002', 'Topi Cilacap Vibes', 'Aksesoris', 55000, 25, '2026-12-14 07:09:59'),
-(3, 'CV-003', 'Keychain Cilacap Vibes Akrilik', 'Aksesoris', 15000, 80, '2026-12-14 07:09:59'),
-(4, 'CV-004', 'Hoodie Cilacap Vibes (XL)', 'Pakaian', 175000, 20, '2026-12-14 07:09:59');
-
--- --------------------------------------------------------
-
---
--- Table structure for table `transaksi`
---
-
-CREATE TABLE `transaksi` (
-  `id` int NOT NULL,
-  `kode_transaksi` varchar(30) COLLATE utf8mb4_general_ci NOT NULL,
-  `tanggal` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `nama_pemesan` varchar(100) COLLATE utf8mb4_general_ci NOT NULL,
-  `user_id` int NOT NULL,
-  `total` int NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
-
---
--- Table structure for table `users`
---
-
-CREATE TABLE `users` (
-  `id` int NOT NULL,
-  `username` varchar(50) COLLATE utf8mb4_general_ci NOT NULL,
-  `password` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
-  `nama_lengkap` varchar(100) COLLATE utf8mb4_general_ci NOT NULL,
-  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Dumping data for table `users`
---
-
-INSERT INTO `users` (`id`, `username`, `password`, `nama_lengkap`, `created_at`) VALUES
-(1, 'admin', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Administrator Utama', '2026-12-14 07:09:59');
-
---
--- Indexes for dumped tables
---
-
---
--- Indexes for table `detail_transaksi`
---
-ALTER TABLE `detail_transaksi`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `fk_detail_transaksi` (`transaksi_id`),
-  ADD KEY `fk_detail_merchandise` (`merchandise_id`);
-
---
--- Indexes for table `merchandise`
---
-ALTER TABLE `merchandise`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `kode_merch` (`kode_merch`);
-
---
--- Indexes for table `transaksi`
---
-ALTER TABLE `transaksi`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `kode_transaksi` (`kode_transaksi`),
-  ADD KEY `fk_transaksi_user` (`user_id`);
-
---
--- Indexes for table `users`
---
-ALTER TABLE `users`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `username` (`username`);
-
---
--- AUTO_INCREMENT for dumped tables
---
-
---
--- AUTO_INCREMENT for table `detail_transaksi`
---
-ALTER TABLE `detail_transaksi`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT for table `merchandise`
---
-ALTER TABLE `merchandise`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
-
---
--- AUTO_INCREMENT for table `transaksi`
---
-ALTER TABLE `transaksi`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT for table `users`
---
-ALTER TABLE `users`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
-
---
--- Constraints for dumped tables
---
-
---
--- Constraints for table `detail_transaksi`
---
-ALTER TABLE `detail_transaksi`
-  ADD CONSTRAINT `fk_detail_merchandise` FOREIGN KEY (`merchandise_id`) REFERENCES `merchandise` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_detail_transaksi` FOREIGN KEY (`transaksi_id`) REFERENCES `transaksi` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
-
---
--- Constraints for table `transaksi`
---
-ALTER TABLE `transaksi`
-  ADD CONSTRAINT `fk_transaksi_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-COMMIT;
-
-/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+INSERT INTO merchandise (kode_item, nama_item, harga, stok, deskripsi) VALUES
+('MRC001', 'Kaos Kampus Hitam (M)', 85000, 25, 'Kaos cotton combed 30s warna hitam sablon logo.'),
+('MRC002', 'Totebag Kanvas', 45000, 40, 'Totebag bahan kanvas tebal warna broken white.'),
+('MRC003', 'Lanyard & ID Holder', 25000, 60, 'Tali lanyard printing 2 sisi lengkap dengan holder.'),
+('MRC004', 'Tumbler Stainless 500ml', 95000, 15, 'Tumbler tahan panas/dingin dengan grafir logo.'),
+('MRC005', 'Stiker Pack Vinyl', 15000, 100, '1 set isi 8 stiker vinyl tahan air.');
