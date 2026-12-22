@@ -6,7 +6,7 @@
 }
 
 body {
-    font-family: Arial, sans-serif;
+    font-family: 'Segoe UI', sans-serif;
     background-color: #f4f6f9;
     color: #222;
     line-height: 1.5;
@@ -14,7 +14,7 @@ body {
 
 /* Navigasi atas (dipakai bersama lintas halaman) */
 .navbar {
-    background-color: #1f3864;
+    background-color: #0f766e;
     color: #fff;
     padding: 12px 28px;
     display: flex;
@@ -27,10 +27,21 @@ body {
 .nav-brand {
     font-weight: bold;
     font-size: 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.nav-logo {
+    height: 70px;
+    width: 70px;
+    background: #fff;
+    padding: 4px;
+    border-radius: 50%;
 }
 
 .nav-links a {
-    color: #dbe4f3;
+    color: #e6fffa;
     text-decoration: none;
     margin-right: 16px;
     padding: 6px 10px;
@@ -39,7 +50,7 @@ body {
 
 .nav-links a:hover,
 .nav-links a.active {
-    background-color: #2e5090;
+    background-color: #115e59;
     color: #fff;
 }
 
@@ -61,7 +72,7 @@ body {
 }
 
 h1 {
-    color: #1f3864;
+    color: #0f766e;
     margin-bottom: 16px;
     font-size: 24px;
 }
@@ -152,22 +163,30 @@ textarea {
 }
 
 .btn-primary {
-    background-color: #1f3864;
+    background-color: #0f766e;
     color: #fff;
 }
 
 .btn-primary:hover {
-    background-color: #162a4d;
+    background-color: #115e59;
 }
 
 .btn-secondary {
     background-color: #e2e8f0;
-    color: #1f2937;
+    color: #1752a5;
+}
+
+.btn-secondary:hover {
+    background-color: #cbd5e1;
 }
 
 .btn-danger {
-    background-color: #c0392b;
+    background-color: #fa4d3a;
     color: #fff;
+}
+
+.btn-danger:hover {
+    background-color: #f82816;
 }
 
 form.inline {
@@ -213,7 +232,7 @@ th, td {
 }
 
 th {
-    background-color: #1f3864;
+    background-color: #0f766e;
     color: #fff;
 }
 
@@ -237,10 +256,10 @@ td.aksi {
 
 .total-box {
     font-size: 18px;
-    background: #eef2ff;
+    background: #f0fdfa;
     padding: 10px 18px;
     border-radius: 6px;
-    border-left: 4px solid #1f3864;
+    border-left: 4px solid #0f766e;
 }
 
 .info-box {

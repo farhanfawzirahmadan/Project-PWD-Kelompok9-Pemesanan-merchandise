@@ -61,7 +61,7 @@ if ($hasil) {
         <?php } ?>
 
         <?php if ($role === "admin") { ?>
-            <p><a href="form_merchandise.php" class="btn btn-primary">+ Tambah Merchandise</a></p>
+            <p><a href="form_merchandise.php">+ Tambah Merchandise</a></p>
         <?php } ?>
 
         <?php if (!$hasil) { ?>
