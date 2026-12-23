@@ -5,7 +5,7 @@ require_once "koneksi.php";
 $akun_awal = array(
     array("username" => "admin", "password" => "admin123", "nama_lengkap" => "Administrator", "role" => "admin"),
     array("username" => "kasir", "password" => "kasir123", "nama_lengkap" => "Petugas Kasir", "role" => "kasir"),
-    array("username" => "pembeli", "password" => "pembeli123", "nama_lengkap" => "Andi Pembeli", "role" => "pembeli")
+    array("username" => "pembeli", "password" => "pembeli123", "nama_lengkap" => "Pembeli", "role" => "pembeli")
 );
 
 echo "<h2>Inisialisasi Akun Awal</h2><ul>";
