@@ -33,7 +33,7 @@ $status = isset($_GET["status"]) ? $_GET["status"] : "";
             <a href="riwayat.php">Riwayat Transaksi</a>
         </nav>
         <div class="nav-user">
-            <span>Halo, <strong><?php echo htmlspecialchars($_SESSION["nama_lengkap"]); ?></strong> (<?php echo htmlspecialchars($_SESSION["role"]); ?>)</span>
+            <span>Halo, <strong><?php echo htmlspecialchars($_SESSION["nama_lengkap"]); ?></strong></span>
             <form class="inline" action="logout.php" method="post" onsubmit="return confirm('Yakin ingin logout?');">
                 <button type="submit" class="btn btn-danger btn-sm">Logout</button>
             </form>
