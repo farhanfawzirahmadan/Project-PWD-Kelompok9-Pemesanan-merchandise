@@ -80,7 +80,7 @@ if ($hasil) {
                             <th>Harga</th>
                             <th>Stok</th>
                             <th>Deskripsi</th>
-                            <?php if ($role === "admin") { ?>
+                            <?php if ($role === "admin" || $role === "pembeli") { ?>
                                 <th>Aksi</th>
                             <?php } ?>
                         </tr>
@@ -101,6 +101,10 @@ if ($hasil) {
                                             <input type="hidden" name="id" value="<?php echo (int) $baris["id"]; ?>">
                                             <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
                                         </form>
+                                    </td>
+                                <?php } elseif ($role === "pembeli") { ?>
+                                    <td class="aksi">
+                                        <a href="transaksi_form.php?id=<?php echo (int) $baris["id"]; ?>" class="btn btn-primary btn-sm">Beli</a>
                                     </td>
                                 <?php } ?>
                             </tr>
