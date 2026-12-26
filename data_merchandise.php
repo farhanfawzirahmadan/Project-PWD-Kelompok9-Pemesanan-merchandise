@@ -3,7 +3,7 @@ require_once "auth.php";
 require_once "koneksi.php";
 
 $status = isset($_GET["status"]) ? $_GET["status"] : "";
-$role = $_SESSION["role"];
+$role = isset($_SESSION["role"]) ? $_SESSION["role"] : "";
 
 $sql = "SELECT id, kode_item, nama_item, harga, stok, deskripsi FROM merchandise ORDER BY id DESC";
 $hasil = mysqli_query($koneksi, $sql);
@@ -96,7 +96,7 @@ if ($hasil) {
                                 <td><?php echo htmlspecialchars($baris["deskripsi"]); ?></td>
                                 <?php if ($role === "admin") { ?>
                                     <td class="aksi">
-                                        <a href="form_merchandise.php?id=<?php echo (int) $baris["id"]; ?>" class="btn btn-secondary btn-sm">Edit</a>
+                                        <a href="edit_merchandise.php?id=<?php echo (int) $baris["id"]; ?>" class="btn btn-secondary btn-sm">Edit</a>
                                         <form class="inline" action="hapus_merchandise.php" method="post" onsubmit="return confirm('Yakin ingin menghapus merchandise ini?');">
                                             <input type="hidden" name="id" value="<?php echo (int) $baris["id"]; ?>">
                                             <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
@@ -104,7 +104,11 @@ if ($hasil) {
                                     </td>
                                 <?php } elseif ($role === "pembeli") { ?>
                                     <td class="aksi">
-                                        <a href="transaksi_form.php?id=<?php echo (int) $baris["id"]; ?>" class="btn btn-primary btn-sm">Beli</a>
+                                        <?php if ((int) $baris["stok"] > 0) { ?>
+                                            <a href="tambah_keranjang.php?id=<?php echo (int) $baris["id"]; ?>"class="btn btn-primary btn-sm">Beli</a>
+                                        <?php } else { ?>
+                                            <span>Stok Habis</span>
+                                        <?php } ?>
                                     </td>
                                 <?php } ?>
                             </tr>
