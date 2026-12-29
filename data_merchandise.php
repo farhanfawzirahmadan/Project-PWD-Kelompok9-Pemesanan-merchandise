@@ -36,7 +36,7 @@ if ($hasil) {
             <a href="riwayat.php">Riwayat Transaksi</a>
         </nav>
         <div class="nav-user">
-            <span>Halo, <strong><?php echo htmlspecialchars($_SESSION["nama_lengkap"]); ?></strong></span>
+            <span>Halo, <strong><?php echo htmlspecialchars($_SESSION["nama_lengkap"] ?? ""); ?></strong></span>
             <form class="inline" action="logout.php" method="post" onsubmit="return confirm('Yakin ingin logout?');">
                 <button type="submit" class="btn btn-danger btn-sm">Logout</button>
             </form>
@@ -80,7 +80,7 @@ if ($hasil) {
                             <th>Harga</th>
                             <th>Stok</th>
                             <th>Deskripsi</th>
-                            <?php if ($role === "admin" || $role === "pembeli") { ?>
+                            <?php if ($role === "admin" || $role === "kasir" || $role === "pembeli") { ?>
                                 <th>Aksi</th>
                             <?php } ?>
                         </tr>
@@ -94,7 +94,7 @@ if ($hasil) {
                                 <td>Rp <?php echo (int) $baris["harga"]; ?></td>
                                 <td><?php echo (int) $baris["stok"]; ?></td>
                                 <td><?php echo htmlspecialchars($baris["deskripsi"]); ?></td>
-                                <?php if ($role === "admin") { ?>
+                                <?php if ($role === "admin" || $role === "kasir") { ?>
                                     <td class="aksi">
                                         <a href="edit_merchandise.php?id=<?php echo (int) $baris["id"]; ?>" class="btn btn-secondary btn-sm">Edit</a>
                                         <form class="inline" action="hapus_merchandise.php" method="post" onsubmit="return confirm('Yakin ingin menghapus merchandise ini?');">
@@ -105,7 +105,7 @@ if ($hasil) {
                                 <?php } elseif ($role === "pembeli") { ?>
                                     <td class="aksi">
                                         <?php if ((int) $baris["stok"] > 0) { ?>
-                                            <a href="tambah_keranjang.php?id=<?php echo (int) $baris["id"]; ?>"class="btn btn-primary btn-sm">Beli</a>
+                                            <a href="tambah_keranjang.php?id=<?php echo (int) $baris["id"]; ?>" class="btn btn-primary btn-sm">Beli</a>
                                         <?php } else { ?>
                                             <span>Stok Habis</span>
                                         <?php } ?>
