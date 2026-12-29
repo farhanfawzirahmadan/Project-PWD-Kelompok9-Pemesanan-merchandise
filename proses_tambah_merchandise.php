@@ -1,5 +1,6 @@
 <?php
 require_once "auth.php";
+require_once "koneksi.php";
 
 $role = isset($_SESSION["role"]) ? $_SESSION["role"] : "";
 if ($role !== "admin") {
@@ -14,8 +15,8 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 
 $kode_item = isset($_POST["kode_item"]) ? trim($_POST["kode_item"]) : "";
 $nama_item = isset($_POST["nama_item"]) ? trim($_POST["nama_item"]) : "";
-$harga     = isset($_POST["harga"]) ? trim($_POST["harga"]) : "";
-$stok      = isset($_POST["stok"]) ? trim($_POST["stok"]) : "";
+$harga = isset($_POST["harga"]) ? trim($_POST["harga"]) : "";
+$stok = isset($_POST["stok"]) ? trim($_POST["stok"]) : "";
 $deskripsi = isset($_POST["deskripsi"]) ? trim($_POST["deskripsi"]) : "";
 
 $errors = array();
@@ -32,12 +33,12 @@ if ($nama_item === "") {
     $errors[] = "Nama merchandise maksimal 100 karakter.";
 }
 
-if ($harga === "" || !is_numeric($harga) || (int) $harga <=0) {
+if ($harga === "" || !is_numeric($harga) || (int) $harga <= 0) {
     $errors[] = "Harga wajib berupa angka lebih dari 0.";
 }
 
-if ($stok === "" || !is_numeric($stok) || (int) $stok <0) {
-    $errors[] ="Stok wajib berupa angka 0 atau lebih.";
+if ($stok === "" || !is_numeric($stok) || (int) $stok < 0) {
+    $errors[] = "Stok wajib berupa angka 0 atau lebih.";
 }
 
 if ($deskripsi === "") {
@@ -48,11 +49,10 @@ $berhasil = false;
 $pesan_db = "";
 
 if (empty($errors)) {
-    require_once "koneksi.php";
     $harga_angka = (int) $harga;
-    $stok_angka  = (int) $stok;
+    $stok_angka = (int) $stok;
 
-    $sql  = "INSERT INTO merchandise (kode_item, nama_item, harga, stok, deskripsi) VALUES (?, ?, ?, ?, ?)";
+    $sql = "INSERT INTO merchandise (kode_item, nama_item, harga, stok, deskripsi) VALUES (?, ?, ?, ?, ?)";
     $stmt = mysqli_prepare($koneksi, $sql);
     if ($stmt) {
         mysqli_stmt_bind_param($stmt, "ssiis", $kode_item, $nama_item, $harga_angka, $stok_angka, $deskripsi);
