@@ -1,5 +1,6 @@
 <?php
 require_once "auth.php";
+require_once "koneksi.php";
 
 $role = isset($_SESSION["role"]) ? $_SESSION["role"] : "";
 if ($role !== "admin") {
@@ -11,8 +12,6 @@ if (!isset($_GET["id"]) || $_GET["id"] === "" || !is_numeric($_GET["id"]) || (in
     header("Location: data_merchandise.php?status=id_tidak_valid");
     exit;
 }
-
-require_once "koneksi.php";
 
 $id = (int) $_GET["id"];
 $sql = "SELECT id, kode_item, nama_item, harga, stok, deskripsi FROM merchandise WHERE id = ?";
