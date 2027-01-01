@@ -1,5 +1,5 @@
 // Pencarian merchandise
-document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", function() {
     var grid = document.querySelector(".grid-produk");
     if (!grid) return;
 
@@ -14,10 +14,10 @@ document.addEventListener("DOMContentLoaded", function () {
     kosong.hidden = true;
     grid.parentNode.insertBefore(kosong, grid.nextSibling);
 
-    cari.addEventListener("input", function () {
+    cari.addEventListener("input", function() {
         var kata = cari.value.toLowerCase().trim();
         var tampil = 0;
-        grid.querySelectorAll(".kartu").forEach(function (kartu) {
+        grid.querySelectorAll(".kartu").forEach(function(kartu) {
             var isi = kartu.querySelector(".kartu-isi");
             var cocok = isi ? isi.textContent.toLowerCase().indexOf(kata) !== -1 : false;
             kartu.style.display = cocok ? "" : "none";
@@ -42,7 +42,7 @@ function hitungTotal() {
     var total = 0;
     var keranjang = {};
 
-    document.querySelectorAll(".baris-item").forEach(function (baris) {
+    document.querySelectorAll(".baris-item").forEach(function(baris) {
         var select = baris.querySelector(".select-item");
         var inputJumlah = baris.querySelector(".input-jumlah");
         if (!select || !inputJumlah) return;
@@ -119,7 +119,7 @@ function validasiTransaksi() {
     return true;
 }
 
-document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", function() {
     var url = new URLSearchParams(location.search);
 
     if (url.get("status") === "sukses") sessionStorage.removeItem(KUNCI);
@@ -148,7 +148,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var keranjangBersih = {};
     wadah.innerHTML = "";
 
-    Object.keys(keranjang).forEach(function (id) {
+    Object.keys(keranjang).forEach(function(id) {
         var baris = barisKosong.cloneNode(true);
         var select = baris.querySelector(".select-item");
         var inputJumlah = baris.querySelector(".input-jumlah");
@@ -185,29 +185,39 @@ function validasiLogin() {
     return true;
 }
 
-//Form merchandise
+//validasi input form dan edit (Aisha)
 function validasiMerchandise() {
     var kode = document.getElementById("kode_item");
     var nama = document.getElementById("nama_item");
     var harga = document.getElementById("harga");
     var stok = document.getElementById("stok");
 
-    if (!kode || !kode.value.trim()) {
+    if (!kode || !kode.value) {
         alert("Kode merchandise wajib diisi.");
         if (kode) kode.focus();
         return false;
     }
-    if (!nama || !nama.value.trim()) {
+    if (kode.value.length > 20) {
+        alert("Kode merchandise maksimal 20 karakter.");
+        if (kode) kode.focus();
+        return false;
+    }
+    if (!nama || !nama.value) {
         alert("Nama merchandise wajib diisi.");
         if (nama) nama.focus();
         return false;
     }
-    if (!harga || Number(harga.value) < 1) {
+    if (nama.value.length > 100) {
+        alert("Nama merchandise maksimal 100 karakter.");
+        if (nama) nama.focus();
+        return false;
+    }
+    if (!harga || Number.isNaN(Number(harga.value)) || Number(harga.value) < 1) {
         alert("Harga harus minimal 1.");
         if (harga) harga.focus();
         return false;
     }
-    if (!stok || Number(stok.value) < 0 || Number.isNaN(Number(stok.value))) {
+    if (!stok || Number.isNaN(Number(stok.value)) || Number(stok.value) < 0) {
         alert("Stok tidak boleh kurang dari 0.");
         if (stok) stok.focus();
         return false;
