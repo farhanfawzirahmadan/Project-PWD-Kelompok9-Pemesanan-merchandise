@@ -5,7 +5,7 @@ require_once "koneksi.php";
 $status = isset($_GET["status"]) ? $_GET["status"] : "";
 $role = isset($_SESSION["role"]) ? $_SESSION["role"] : "";
 
-$sql = "SELECT id, kode_item, nama_item, harga, stok, deskripsi FROM merchandise ORDER BY id DESC";
+$sql = "SELECT id, kode_item, nama_item, harga, stok, deskripsi FROM merchandise ORDER BY id ASC";
 $hasil = mysqli_query($koneksi, $sql);
 $pesan_db = "";
 $jumlah = 0;
