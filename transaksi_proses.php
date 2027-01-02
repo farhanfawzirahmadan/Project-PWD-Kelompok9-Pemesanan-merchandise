@@ -1,6 +1,6 @@
 <?php
+// transaksi_proses.php - Menyimpan header transaksi dan rincian multi-item ke MySQL (ACID)
 require_once "auth.php";
-require_once "koneksi.php";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     header("Location: transaksi_form.php");
@@ -39,28 +39,44 @@ if (!is_array($merchandise_ids) || !is_array($jumlahs) || count($merchandise_ids
     }
 }
 
-$items_valid = array();
-$total_transaksi = 0;
+$user_id = isset($_SESSION["user_id"]) ? (int) $_SESSION["user_id"] : 0;
+if ($user_id <= 0) {
+    $errors[] = "Sesi pengguna tidak valid. Silakan login ulang.";
+}
 
 if (empty($errors)) {
-    $sql_cek = "SELECT id, nama_item, harga, stok FROM merchandise WHERE id = ?";
-    $stmt_cek = mysqli_prepare($koneksi, $sql_cek);
+    require_once "koneksi.php";
 
-    if ($stmt_cek) {
+    mysqli_begin_transaction($koneksi);
+    try {
+        $sql_cek = "SELECT id, nama_item, harga, stok FROM merchandise WHERE id = ? FOR UPDATE";
+        $stmt_cek = mysqli_prepare($koneksi, $sql_cek);
+        if (!$stmt_cek) {
+            throw new RuntimeException("Gagal menyiapkan pengecekan barang: " . mysqli_error($koneksi));
+        }
+
+        $items_valid = array();
+        $total_transaksi = 0;
+
         foreach ($akumulasi_jumlah as $m_id => $total_jml_item) {
             $id_param = (int) $m_id;
             mysqli_stmt_bind_param($stmt_cek, "i", $id_param);
-            mysqli_stmt_execute($stmt_cek);
+            if (!mysqli_stmt_execute($stmt_cek)) {
+                throw new RuntimeException("Gagal mengecek stok barang: " . mysqli_stmt_error($stmt_cek));
+            }
             $res = mysqli_stmt_get_result($stmt_cek);
-            $produk = mysqli_fetch_assoc($res);
+            $produk = $res ? mysqli_fetch_assoc($res) : null;
+            if ($res) {
+                mysqli_free_result($res);
+            }
 
             if (!$produk) {
-                $errors[] = "Merchandise dengan ID " . $id_param . " tidak ditemukan.";
-                continue;
+                throw new RuntimeException("Merchandise dengan ID " . $id_param . " tidak ditemukan.");
             }
             if ($total_jml_item > (int) $produk["stok"]) {
-                $errors[] = "Total jumlah " . $produk["nama_item"] . " (" . $total_jml_item . ") melebihi stok (tersisa " . (int) $produk["stok"] . ").";
-                continue;
+                throw new RuntimeException(
+                    "Total jumlah " . $produk["nama_item"] . " (" . $total_jml_item . ") melebihi stok (tersisa " . (int) $produk["stok"] . ")."
+                );
             }
 
             $subtotal = (int) $produk["harga"] * $total_jml_item;
@@ -72,74 +88,75 @@ if (empty($errors)) {
             );
         }
         mysqli_stmt_close($stmt_cek);
-    } else {
-        $errors[] = "Gagal menyiapkan pengecekan barang: " . mysqli_error($koneksi);
-    }
+        $stmt_cek = null;
 
-    if (empty($errors) && count($items_valid) > 0) {
-        $user_id = isset($_SESSION["user_id"]) ? (int) $_SESSION["user_id"] : 0;
+        if (count($items_valid) === 0) {
+            throw new RuntimeException("Tidak ada item valid untuk diproses.");
+        }
 
         $sql_tr = "INSERT INTO transaksi (user_id, total) VALUES (?, ?)";
         $stmt_tr = mysqli_prepare($koneksi, $sql_tr);
-        $transaksi_id = 0;
-
-        if ($stmt_tr) {
-            mysqli_stmt_bind_param($stmt_tr, "ii", $user_id, $total_transaksi);
-            if (mysqli_stmt_execute($stmt_tr)) {
-                $transaksi_id = (int) mysqli_insert_id($koneksi);
-            } else {
-                $errors[] = "Gagal menyimpan transaksi: " . mysqli_stmt_error($stmt_tr);
-            }
+        if (!$stmt_tr) {
+            throw new RuntimeException("Gagal menyiapkan query transaksi: " . mysqli_error($koneksi));
+        }
+        mysqli_stmt_bind_param($stmt_tr, "ii", $user_id, $total_transaksi);
+        if (!mysqli_stmt_execute($stmt_tr)) {
             mysqli_stmt_close($stmt_tr);
-        } else {
-            $errors[] = "Gagal menyiapkan query transaksi: " . mysqli_error($koneksi);
+            throw new RuntimeException("Gagal menyimpan transaksi: " . mysqli_stmt_error($stmt_tr));
+        }
+        mysqli_stmt_close($stmt_tr);
+
+        $transaksi_id = (int) mysqli_insert_id($koneksi);
+        if ($transaksi_id <= 0) {
+            throw new RuntimeException("ID transaksi baru tidak valid.");
         }
 
-        if (empty($errors) && $transaksi_id > 0) {
-            $sql_det = "INSERT INTO detail_transaksi (transaksi_id, merchandise_id, jumlah, subtotal) VALUES (?, ?, ?, ?)";
-            $stmt_det = mysqli_prepare($koneksi, $sql_det);
+        $sql_det = "INSERT INTO detail_transaksi (transaksi_id, merchandise_id, jumlah, subtotal) VALUES (?, ?, ?, ?)";
+        $stmt_det = mysqli_prepare($koneksi, $sql_det);
 
-            $sql_stok = "UPDATE merchandise SET stok = stok - ? WHERE id = ? AND stok >= ?";
-            $stmt_stok = mysqli_prepare($koneksi, $sql_stok);
+        $sql_stok = "UPDATE merchandise SET stok = stok - ? WHERE id = ? AND stok >= ?";
+        $stmt_stok = mysqli_prepare($koneksi, $sql_stok);
 
-            if ($stmt_det && $stmt_stok) {
-                foreach ($items_valid as $it) {
-                    $det_m_id = (int) $it["merchandise_id"];
-                    $det_jml = (int) $it["jumlah"];
-                    $det_sub = (int) $it["subtotal"];
+        if (!$stmt_det || !$stmt_stok) {
+            if ($stmt_det) mysqli_stmt_close($stmt_det);
+            if ($stmt_stok) mysqli_stmt_close($stmt_stok);
+            throw new RuntimeException("Gagal menyiapkan query detail/stok: " . mysqli_error($koneksi));
+        }
 
-                    mysqli_stmt_bind_param($stmt_det, "iiii", $transaksi_id, $det_m_id, $det_jml, $det_sub);
-                    if (!mysqli_stmt_execute($stmt_det)) {
-                        $errors[] = "Gagal menyimpan detail transaksi.";
-                        break;
-                    }
+        foreach ($items_valid as $it) {
+            $m_id = (int) $it["merchandise_id"];
+            $jml = (int) $it["jumlah"];
+            $sub = (int) $it["subtotal"];
 
-                    mysqli_stmt_bind_param($stmt_stok, "iii", $det_jml, $det_m_id, $det_jml);
-                    if (!mysqli_stmt_execute($stmt_stok) || mysqli_stmt_affected_rows($stmt_stok) === 0) {
-                        $errors[] = "Stok merchandise tidak mencukupi saat proses simpan.";
-                        break;
-                    }
-                }
-            } else {
-                $errors[] = "Gagal menyiapkan query detail atau stok.";
-            }
-
-            if ($stmt_det) {
+            mysqli_stmt_bind_param($stmt_det, "iiii", $transaksi_id, $m_id, $jml, $sub);
+            if (!mysqli_stmt_execute($stmt_det)) {
                 mysqli_stmt_close($stmt_det);
-            }
-            if ($stmt_stok) {
                 mysqli_stmt_close($stmt_stok);
+                throw new RuntimeException("Gagal menyimpan detail transaksi: " . mysqli_stmt_error($stmt_det));
             }
 
-            if (empty($errors)) {
-                if (isset($_SESSION["keranjang"])) {
-                    unset($_SESSION["keranjang"]);
-                }
-                mysqli_close($koneksi);
-                header("Location: detail_transaksi.php?id=" . $transaksi_id . "&status=sukses");
-                exit;
+            mysqli_stmt_bind_param($stmt_stok, "iii", $jml, $m_id, $jml);
+            if (!mysqli_stmt_execute($stmt_stok) || mysqli_stmt_affected_rows($stmt_stok) !== 1) {
+                mysqli_stmt_close($stmt_det);
+                mysqli_stmt_close($stmt_stok);
+                throw new RuntimeException("Stok tidak mencukupi saat memperbarui barang ID " . $m_id . ".");
             }
         }
+
+        mysqli_stmt_close($stmt_det);
+        mysqli_stmt_close($stmt_stok);
+
+        mysqli_commit($koneksi);
+        mysqli_close($koneksi);
+
+        header("Location: detail_transaksi.php?id=" . $transaksi_id . "&status=sukses");
+        exit;
+    } catch (Throwable $e) {
+        if (!empty($stmt_cek)) {
+            mysqli_stmt_close($stmt_cek);
+        }
+        mysqli_rollback($koneksi);
+        $errors[] = $e->getMessage();
     }
 
     mysqli_close($koneksi);
@@ -149,21 +166,20 @@ if (empty($errors)) {
 <html lang="id">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hasil Transaksi</title>
     <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
     <main class="container">
-    <h1>Transaksi Gagal Disimpan</h1>
-    <p class="alert gagal">Perbaiki kesalahan berikut:</p>
-    
-    <ul>
-        <?php foreach ($errors as $pesan) { ?>
-        <li><?php echo htmlspecialchars($pesan); ?></li>
-        <?php } ?>
-    </ul>
-    
-    <p><a href="javascript:history.back()" class="btn btn-secondary">Kembali ke Form Transaksi</a></p>
+        <h1>Transaksi Gagal Disimpan</h1>
+        <p class="alert gagal">Perbaiki kesalahan berikut:</p>
+        <ul>
+            <?php foreach ($errors as $pesan) { ?>
+                <li><?php echo htmlspecialchars($pesan); ?></li>
+            <?php } ?>
+        </ul>
+        <p><a href="javascript:history.back()" class="btn btn-secondary">Kembali ke Form Transaksi</a></p>
     </main>
 </body>
 </html>

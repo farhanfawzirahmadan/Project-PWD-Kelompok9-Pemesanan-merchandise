@@ -1,202 +1,226 @@
-function formatRupiah(angka) {
-    let n = Number(angka);
-    if (!Number.isFinite(n) || n < 0) {
-        n = 0;
-    }
-    return "Rp " + Math.round(n).toLocaleString("id-ID");
+// Pencarian merchandise
+document.addEventListener("DOMContentLoaded", function() {
+    var grid = document.querySelector(".grid-produk");
+    if (!grid) return;
+
+    var cari = document.createElement("input");
+    cari.type = "search";
+    cari.placeholder = "Cari nama atau kode merchandise...";
+    cari.style.cssText = "width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:4px";
+    grid.parentNode.insertBefore(cari, grid);
+
+    var kosong = document.createElement("p");
+    kosong.textContent = "Barang tidak ditemukan.";
+    kosong.hidden = true;
+    grid.parentNode.insertBefore(kosong, grid.nextSibling);
+
+    cari.addEventListener("input", function() {
+        var kata = cari.value.toLowerCase().trim();
+        var tampil = 0;
+        grid.querySelectorAll(".kartu").forEach(function(kartu) {
+            var isi = kartu.querySelector(".kartu-isi");
+            var cocok = isi ? isi.textContent.toLowerCase().indexOf(kata) !== -1 : false;
+            kartu.style.display = cocok ? "" : "none";
+            if (cocok) tampil++;
+        });
+        kosong.hidden = tampil > 0;
+    });
+});
+
+//Keranjang & form transaksi
+var KUNCI = "keranjang";
+var barisKosong = null;
+
+function rupiah(n) {
+    return "Rp " + (Number(n) || 0).toLocaleString("id-ID");
 }
 
 function hitungTotal() {
-    const daftar = document.getElementById("daftar-item");
-    const totalEl = document.getElementById("total-bayar");
-if (!daftar || !totalEl) {
-        return;}
+    var totalEl = document.getElementById("totalTeks");
+    if (!totalEl) return;
 
-    let total = 0;
-    const barisList = daftar.querySelectorAll(".baris-item");
+    var total = 0;
+    var keranjang = {};
 
-for (let i = 0; i < barisList.length; i++) {
-    const baris = barisList[i];
-    const select = baris.querySelector(".select-item");
-    const inputJml = baris.querySelector(".input-jumlah");
-    const hargaEl = baris.querySelector(".harga-satuan");
-    const stokEl = baris.querySelector(".stok-tersedia");
-    const subEl = baris.querySelector(".subtotal-item");
+    document.querySelectorAll(".baris-item").forEach(function(baris) {
+        var select = baris.querySelector(".select-item");
+        var inputJumlah = baris.querySelector(".input-jumlah");
+        if (!select || !inputJumlah) return;
 
-if (!select || !inputJml || !hargaEl || !stokEl || !subEl) {
-    continue;}
+        var opsi = select.options[select.selectedIndex];
+        var harga = opsi ? (Number(opsi.getAttribute("data-harga")) || 0) : 0;
+        var stok = opsi ? (Number(opsi.getAttribute("data-stok")) || 0) : 0;
+        var jumlah = Math.max(0, Number(inputJumlah.value) || 0);
 
-    const opt = select.options[select.selectedIndex];
-    const harga = opt ? Number(opt.getAttribute("data-harga") || 0) : 0;
-    const stok = opt ? Number(opt.getAttribute("data-stok") || 0) : 0;
+        var hargaEl = baris.querySelector(".harga-teks");
+        var stokEl = baris.querySelector(".stok-teks");
+        var subEl = baris.querySelector(".subtotal-teks");
 
-    hargaEl.textContent = formatRupiah(harga);
-    stokEl.textContent = String(stok);
+        if (hargaEl) hargaEl.textContent = rupiah(harga);
+        if (stokEl) stokEl.textContent = String(stok);
+        if (subEl) subEl.textContent = rupiah(harga * jumlah);
 
-if (select.value === "") {
-    inputJml.removeAttribute("max");
-    inputJml.value = "0";
-    subEl.textContent = formatRupiah(0);
-    continue;}
-
- if (stok > 0) {
-    inputJml.max = String(stok);
-    } else {
-    inputJml.removeAttribute("max");}
-
-    let jml = Number(inputJml.value);
-    if (Number.isNaN(jml) || jml < 1) {
-        jml = 1;
-    } else if (stok > 0 && jml > stok) {
-        jml = stok;
+        total += harga * jumlah;
+        if (select.value && jumlah > 0) {
+            keranjang[select.value] = (keranjang[select.value] || 0) + jumlah;
         }
-    inputJml.value = String(jml);
+    });
 
-    const subtotal = harga * jml;
-    subEl.textContent = formatRupiah(subtotal);
-    total = total + subtotal;
-    }
-
-    totalEl.textContent = formatRupiah(total);
+    totalEl.textContent = rupiah(total);
+    sessionStorage.setItem(KUNCI, JSON.stringify(keranjang));
 }
 
-function pasangEventBaris(baris) {
-    const select = baris.querySelector(".select-item");
-    const inputJml = baris.querySelector(".input-jumlah");
-    const btnHapus = baris.querySelector(".btn-hapus-baris");
+function tambahBaris() {
+    var wadah = document.getElementById("barisContainer");
+    if (!wadah) return null;
 
-    if (select) {
-        select.addEventListener("change", function () {
-            if (select.value !== "" && inputJml && Number(inputJml.value) < 1) {
-                inputJml.value = "1";
-            }
-            hitungTotal();
-        });
-    }
+    var sumber = barisKosong || wadah.querySelector(".baris-item");
+    if (!sumber) return null;
 
-    if (inputJml) {
-        inputJml.addEventListener("input", hitungTotal);
-        inputJml.addEventListener("change", hitungTotal);
-    }
+    var baris = sumber.cloneNode(true);
+    var select = baris.querySelector(".select-item");
+    var inputJumlah = baris.querySelector(".input-jumlah");
+    if (select) select.value = "";
+    if (inputJumlah) inputJumlah.value = "1";
 
-    if (btnHapus) {
-        btnHapus.addEventListener("click", function () {
-        const daftar = document.getElementById("daftar-item");
-        const semua = daftar ? daftar.querySelectorAll(".baris-item") : [];
-        if (semua.length <= 1) {
-        if (select) {
-            select.value = "";
-                }
-        if (inputJml) {
-            inputJml.value = "0";
-            inputJml.removeAttribute("max");
-            }
-            hitungTotal();
-            return;
-            }
-            baris.remove();
-            hitungTotal();
-        });
-    }
+    wadah.appendChild(baris);
+    hitungTotal();
+    return baris;
 }
 
-function validasiMerchandise() {
-    const kode = document.getElementById("kode_item").value.trim();
-    const nama = document.getElementById("nama_item").value.trim();
-    const harga = Number(document.getElementById("harga").value);
-    const stok = Number(document.getElementById("stok").value);
-    const deskripsi = document.getElementById("deskripsi").value.trim();
+function hapusBaris(tombol) {
+    var tr = tombol ? tombol.closest("tr") : null;
+    if (tr) tr.remove();
+    if (!document.querySelector(".baris-item")) tambahBaris();
+    hitungTotal();
+}
 
-if (kode === "") {
-    alert("Kode merchandise wajib diisi.");
-    return false;
-    } else if (kode.length > 20) {
-    alert("Kode merchandise maksimal 20 karakter.");
-    return false;
-    }
+function validasiTransaksi() {
+    var jumlahPerBarang = {};
+    var baris = document.querySelectorAll(".baris-item");
+    for (var i = 0; i < baris.length; i++) {
+        var select = baris[i].querySelector(".select-item");
+        var inputJumlah = baris[i].querySelector(".input-jumlah");
+        if (!select || !inputJumlah) continue;
 
-if (nama === "") {
-    alert("Nama merchandise wajib diisi.");
-    return false;
-    }
-
-if (Number.isNaN(harga) || harga < 1) {
-    alert("Harga wajib berupa angka lebih dari 0.");
-    return false;
-    }
-
-if (Number.isNaN(stok) || stok < 0) {
-    alert("Stok wajib berupa angka 0 atau lebih.");
-    return false;
-    }
-
-if (deskripsi === "") {
-    alert("Deskripsi wajib diisi.");
-    return false;
+        var jumlah = Number(inputJumlah.value);
+        if (!select.value || jumlah < 1) {
+            alert("Baris " + (i + 1) + ": pilih barang dan isi jumlah minimal 1.");
+            return false;
+        }
+        var opsi = select.options[select.selectedIndex];
+        var stok = opsi ? (Number(opsi.getAttribute("data-stok")) || 0) : 0;
+        jumlahPerBarang[select.value] = (jumlahPerBarang[select.value] || 0) + jumlah;
+        if (jumlahPerBarang[select.value] > stok) {
+            alert(opsi.textContent.trim() + " melebihi stok.");
+            return false;
+        }
     }
     return true;
 }
 
-document.addEventListener("DOMContentLoaded", function () {
-    const daftar = document.getElementById("daftar-item");
-    const btnTambah = document.getElementById("btn-tambah-baris") || document.getElementById("btn-pilih-tabel");
-    const form = document.getElementById("form-transaksi");
+document.addEventListener("DOMContentLoaded", function() {
+    var url = new URLSearchParams(location.search);
 
-if (daftar) {
-    const barisAwal = daftar.querySelectorAll(".baris-item");
-    for (let i = 0; i < barisAwal.length; i++) {
-        pasangEventBaris(barisAwal[i]);
+    if (url.get("status") === "sukses") sessionStorage.removeItem(KUNCI);
+
+    var wadah = document.getElementById("barisContainer");
+    if (!wadah) return;
+
+    var barisAwal = wadah.querySelector(".baris-item");
+    if (!barisAwal) return;
+    barisKosong = barisAwal.cloneNode(true);
+
+    var keranjang = {};
+    try {
+        keranjang = JSON.parse(sessionStorage.getItem(KUNCI) || "{}");
+    } catch (e) {
+        keranjang = {};
     }
+
+    var beli = url.get("beli");
+    if (beli) {
+        keranjang[beli] = (keranjang[beli] || 0) + 1;
+        sessionStorage.setItem(KUNCI, JSON.stringify(keranjang));
+        history.replaceState(null, "", location.pathname);
+    }
+
+    var keranjangBersih = {};
+    wadah.innerHTML = "";
+
+    Object.keys(keranjang).forEach(function(id) {
+        var baris = barisKosong.cloneNode(true);
+        var select = baris.querySelector(".select-item");
+        var inputJumlah = baris.querySelector(".input-jumlah");
+        if (!select || !inputJumlah) return;
+
+        select.value = id;
+        if (select.value !== id) return;
+
+        var stok = Number(select.options[select.selectedIndex].getAttribute("data-stok")) || 0;
+        if (stok < 1) return;
+
+        var qty = Math.min(Number(keranjang[id]) || 1, stok);
+        inputJumlah.value = String(qty);
+        keranjangBersih[id] = qty;
+        wadah.appendChild(baris);
+    });
+
+    sessionStorage.setItem(KUNCI, JSON.stringify(keranjangBersih));
+
+    if (!wadah.children.length) wadah.appendChild(barisKosong.cloneNode(true));
     hitungTotal();
-    }
-
-if (btnTambah && daftar) {
-    btnTambah.addEventListener("click", function () {
-        const pertama = daftar.querySelector(".baris-item");
-        if (!pertama) {
-        return;
-    }
-        const baru = pertama.cloneNode(true);
-        const sel = baru.querySelector(".select-item");
-        const inp = baru.querySelector(".input-jumlah");
-        if (sel) {
-            sel.value = "";
-    }
-        if (inp) {
-            inp.value = "0";
-            inp.removeAttribute("max");}
-
-            pasangEventBaris(baru);
-            daftar.appendChild(baru);
-            hitungTotal();
-        });
-    }
-
-if (form) {
-     form.addEventListener("submit", function (e) {
-        const barisList = form.querySelectorAll(".baris-item");
-        let adaItem = false;
-        let adaSalahJumlah = false;
-
-        for (let i = 0; i < barisList.length; i++) {
-        const sel = barisList[i].querySelector(".select-item");
-        const inp = barisList[i].querySelector(".input-jumlah");
-        if (sel && sel.value !== "") {
-        const jml = inp ? Number(inp.value) : 0;
-        if (Number.isNaN(jml) || jml <= 0) {
-            adaSalahJumlah = true;
-            } else {
-            adaItem = true;
-            }
-        }
-    }
-
-if (!adaItem) {
-    e.preventDefault();
-    alert("Pilih minimal satu merchandise terlebih dahulu.");
-    } else if (adaSalahJumlah) {
-    e.preventDefault();
-    alert("Jumlah item harus lebih dari 0.");}
-   });
-  }
 });
+
+// Login
+if (location.pathname.endsWith("login.php")) sessionStorage.removeItem(KUNCI);
+
+function validasiLogin() {
+    var user = document.getElementById("username");
+    var pass = document.getElementById("password");
+    if (!user || !pass || !user.value.trim() || !pass.value) {
+        alert("Username dan password wajib diisi.");
+        return false;
+    }
+    return true;
+}
+
+//validasi input form dan edit (Aisha)
+function validasiMerchandise() {
+    var kode = document.getElementById("kode_item");
+    var nama = document.getElementById("nama_item");
+    var harga = document.getElementById("harga");
+    var stok = document.getElementById("stok");
+
+    if (!kode || !kode.value) {
+        alert("Kode merchandise wajib diisi.");
+        if (kode) kode.focus();
+        return false;
+    }
+    if (kode.value.length > 20) {
+        alert("Kode merchandise maksimal 20 karakter.");
+        if (kode) kode.focus();
+        return false;
+    }
+    if (!nama || !nama.value) {
+        alert("Nama merchandise wajib diisi.");
+        if (nama) nama.focus();
+        return false;
+    }
+    if (nama.value.length > 100) {
+        alert("Nama merchandise maksimal 100 karakter.");
+        if (nama) nama.focus();
+        return false;
+    }
+    if (!harga || Number.isNaN(Number(harga.value)) || Number(harga.value) < 1) {
+        alert("Harga harus minimal 1.");
+        if (harga) harga.focus();
+        return false;
+    }
+    if (!stok || Number.isNaN(Number(stok.value)) || Number(stok.value) < 0) {
+        alert("Stok tidak boleh kurang dari 0.");
+        if (stok) stok.focus();
+        return false;
+    }
+    return true;
+}

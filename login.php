@@ -1,9 +1,9 @@
 <?php
-// login.php - Form login multi-role
+
 session_start();
 
 if (isset($_SESSION["user_id"])) {
-    if ($_SESSION["role"] === "admin") {
+    if ($_SESSION["role"] !== "kasir") {
         header("Location: data_merchandise.php");
     } else {
         header("Location: transaksi_form.php");
@@ -31,6 +31,8 @@ $status = isset($_GET["status"]) ? $_GET["status"] : "";
 
         <?php if ($error !== "") { ?>
             <p class="alert gagal"><?php echo htmlspecialchars($error); ?></p>
+        <?php } elseif ($status === "terdaftar") { ?>
+            <p class="alert sukses">Akun berhasil dibuat, silakan login.</p>
         <?php } elseif ($status === "logout") { ?>
             <p class="alert sukses">Anda berhasil logout.</p>
         <?php } elseif ($status === "harus_login") { ?>
@@ -48,6 +50,8 @@ $status = isset($_GET["status"]) ? $_GET["status"] : "";
             </div>
             <button type="submit" name="login" class="btn btn-primary btn-block">Login</button>
         </form>
-    <script src="assets/script.js"></script>
+        <p class="hint">Belum punya akun? <a href="register.php">Daftar Sekarang</a></p>
+    </div>
+    <script src="assets/script.js?v=4"></script>
 </body>
 </html>
