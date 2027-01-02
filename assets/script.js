@@ -191,6 +191,7 @@ function validasiMerchandise() {
     const nama = document.getElementById("nama_item");
     const harga = document.getElementById("harga");
     const stok = document.getElementById("stok");
+    const deskripsi = document.getElementById("deskripsi");
 
     if (!kode || !kode.value) {
         alert("Kode merchandise wajib diisi.");
@@ -220,6 +221,11 @@ function validasiMerchandise() {
     if (!stok || Number.isNaN(Number(stok.value)) || Number(stok.value) < 0) {
         alert("Stok tidak boleh kurang dari 0.");
         if (stok) stok.focus();
+        return false;
+    }
+    if (!deskripsi || !deskripsi.value) {
+        alert("Deskripsi wajib diisi.");
+        if (deskripsi) deskripsi.focus();
         return false;
     }
     return true;
