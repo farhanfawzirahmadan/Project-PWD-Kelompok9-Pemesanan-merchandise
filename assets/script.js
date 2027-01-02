@@ -187,10 +187,10 @@ function validasiLogin() {
 
 //validasi input form dan edit (Aisha)
 function validasiMerchandise() {
-    var kode = document.getElementById("kode_item");
-    var nama = document.getElementById("nama_item");
-    var harga = document.getElementById("harga");
-    var stok = document.getElementById("stok");
+    const kode = document.getElementById("kode_item");
+    const nama = document.getElementById("nama_item");
+    const harga = document.getElementById("harga");
+    const stok = document.getElementById("stok");
 
     if (!kode || !kode.value) {
         alert("Kode merchandise wajib diisi.");
